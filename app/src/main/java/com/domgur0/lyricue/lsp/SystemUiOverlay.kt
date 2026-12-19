@@ -510,6 +510,12 @@ object SystemUiOverlay {
         hidden = false
         forcedShow = true
         pausedHidden = false
+        // The app may have turned the overlay off; re-enable it here so the window
+        // can actually appear, and mirror the change back to the app's switch.
+        if (!OverlayPrefs.overlayEnabled) {
+            OverlayPrefs.overlayEnabled = true
+            notifyApp("overlayEnabled", true)
+        }
         ensureWindow()
         startTicker()
         updateLine()
@@ -584,6 +590,7 @@ object SystemUiOverlay {
         when (value) {
             is String -> intent.putExtra(LspProtocol.EXTRA_VALUE, value)
             is Int -> intent.putExtra(LspProtocol.EXTRA_VALUE, value)
+            is Boolean -> intent.putExtra(LspProtocol.EXTRA_VALUE, value)
         }
         runCatching { context.sendBroadcast(intent) }
     }

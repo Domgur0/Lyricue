@@ -28,7 +28,11 @@ internal object OverlayNotificationRules {
         )
     }
 
-    /** Only the package that currently owns playback posts the notification. */
+    /**
+     * Only the package that currently owns playback posts the notification.
+     * In LSP + no-background the notification stays while the overlay is hidden
+     * (overlayEnabled=false) so its "显示歌词" action can bring the lyrics back.
+     */
     fun shouldNotify(
         packageName: String,
         sourcePackage: String,
@@ -36,5 +40,5 @@ internal object OverlayNotificationRules {
         noBackground: Boolean,
         overlayEnabled: Boolean,
     ): Boolean = packageName == sourcePackage &&
-        lspEnabled && noBackground && overlayEnabled
+        lspEnabled && noBackground
 }

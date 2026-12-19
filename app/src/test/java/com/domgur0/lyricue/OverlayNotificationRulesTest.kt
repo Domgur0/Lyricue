@@ -1,4 +1,4 @@
-﻿package com.domgur0.lyricue
+package com.domgur0.lyricue
 
 import com.domgur0.lyricue.lsp.OverlayNotificationRules
 import com.domgur0.lyricue.lsp.OverlayNotificationRules.Action
@@ -60,6 +60,17 @@ class OverlayNotificationRulesTest {
             ),
         )
         assertFalse(
+            OverlayNotificationRules.shouldNotify(
+                packageName = "com.spotify.music",
+                sourcePackage = "com.spotify.music",
+                lspEnabled = false,
+                noBackground = true,
+                overlayEnabled = true,
+            ),
+        )
+        // Hidden overlay (overlayEnabled=false) must still keep the notification so
+        // its "显示歌词" action can bring the lyrics back.
+        assertTrue(
             OverlayNotificationRules.shouldNotify(
                 packageName = "com.spotify.music",
                 sourcePackage = "com.spotify.music",

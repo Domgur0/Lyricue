@@ -38,6 +38,10 @@ class LspOverlayChangeReceiver : BroadcastReceiver() {
                 OverlaySecondary.entries.firstOrNull { it.name == mode }
                     ?.let(settings::setOverlaySecondary)
             }
+
+            "overlayEnabled" -> settings.setOverlayEnabled(
+                intent.getBooleanExtra(LspProtocol.EXTRA_VALUE, true),
+            )
         }
         LspOverlaySettings.push(context.applicationContext)
     }
