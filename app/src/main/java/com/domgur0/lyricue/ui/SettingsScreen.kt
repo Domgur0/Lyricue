@@ -111,9 +111,13 @@ fun SettingsScreen(
     val notificationAccess = remember(resumeTick, compatMode) { NotificationAccess.isEnabled(context) }
     val overlayPermission = remember(resumeTick, overlayEnabled) { NotificationAccess.canDrawOverlays(context) }
     val statusIssue = when {
-        !lspEnabled && !notificationAccess -> "通知使用权未授予"
-        lspEnabled && !lspConnected -> "LSP 未连接"
-        lspEnabled && !noBackground && overlayEnabled && !overlayPermission -> "悬浮窗权限未授予"
+        lspEnabled -> when {
+            !lspConnected -> "LSP 未连接"
+            !noBackground && overlayEnabled && !overlayPermission -> "悬浮窗权限未授予"
+            else -> null
+        }
+        !notificationAccess -> "通知使用权未授予"
+        overlayEnabled && !overlayPermission -> "悬浮窗权限未授予"
         else -> null
     }
     var showOverlayStyle by remember { mutableStateOf(false) }
@@ -138,9 +142,9 @@ fun SettingsScreen(
                         onClick = {
                             when {
                                 statusIssue == null -> Unit
-                                !notificationAccess -> onOpenNotificationAccess()
                                 lspEnabled && !lspConnected -> showLspHelp = true
-                                !overlayPermission ->
+                                !lspEnabled && !notificationAccess -> onOpenNotificationAccess()
+                                overlayEnabled && !overlayPermission ->
                                     runCatching {
                                         context.startActivity(NotificationAccess.overlayPermissionIntent(context))
                                     }

@@ -54,19 +54,6 @@ class LyricsPublisherService : Service() {
         PlayerHub.addConsumer(CONSUMER_KEY)
         setUpMediaSession()
         observeLyrics()
-        // The Meizu module may attach late (e.g. after another player primed it).
-        // Re-post the current line every 2 s so it is picked up without waiting
-        // for the next lyric line or another app.
-        scope.launch {
-            while (true) {
-                kotlinx.coroutines.delay(2_000)
-                if (!PlayerHub.settings.flymeEnabled.value) continue
-                val state = PlayerHub.state.value
-                val track = state.track ?: continue
-                if (!track.isPlaying) continue
-                flyme.publish(state.activeLineText, track.title, force = true)
-            }
-        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

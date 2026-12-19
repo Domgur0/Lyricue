@@ -51,10 +51,10 @@ internal object OverlayPrefs {
 
     /** The app's 悬浮歌词 switch; false hides this overlay everywhere. */
     @Volatile
-    var overlayEnabled: Boolean = true
+    var overlayEnabled: Boolean = false
 
     @Volatile
-    var lspEnabled: Boolean = true
+    var lspEnabled: Boolean = false
 
     @Volatile
     var compatMode: Boolean = false

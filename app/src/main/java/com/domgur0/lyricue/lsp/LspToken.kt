@@ -25,15 +25,15 @@ internal object LspToken {
 
     /** Adopt the token on first use (module processes start with an empty value). */
     fun adopt(context: Context, candidate: String?): Boolean {
-        if (candidate.isNullOrBlank()) return matches(candidate)
-        if (value.isEmpty()) {
+        if (candidate.isNullOrBlank()) return false
+        if (value != candidate) {
             value = candidate
             runCatching {
                 context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                     .edit().putString(KEY, candidate).apply()
             }
         }
-        return value == candidate
+        return true
     }
 
     fun load(context: Context) {

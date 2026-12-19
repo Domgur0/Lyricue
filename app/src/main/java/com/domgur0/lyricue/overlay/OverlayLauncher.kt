@@ -25,11 +25,6 @@ object OverlayLauncher {
         val settings = PlayerHub.settings
         // LSP + no-background: SystemUI owns the overlay; the app must not start its own.
         if (settings.lspEnabled.value && settings.noBackground.value) return false
-        // First run after install: show it once. After that the user's switch wins.
-        if (!settings.overlayConfigured.value) {
-            settings.setOverlayEnabled(true)
-            settings.markOverlayConfigured()
-        }
         if (!settings.overlayEnabled.value) return false
         return start(context)
     }

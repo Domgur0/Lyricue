@@ -31,6 +31,9 @@ import org.json.JSONObject
  */
 class LspModule : IXposedHookLoadPackage {
 
+    @Volatile
+    private var hooksInstalled = false
+
     override fun handleLoadPackage(lpparam: XC_LoadPackage.LoadPackageParam) {
         val pkg = lpparam.packageName
         when {
@@ -42,12 +45,19 @@ class LspModule : IXposedHookLoadPackage {
             pkg == BuildConfig.APPLICATION_ID || pkg == "android" -> Unit
 
             else -> {
-                // Any scoped music app: hook its MediaSession and publish its state.
+                // Any scoped music app: wait for Application.onCreate to load prefs,
+                // then only hook when LSP mode is actually enabled.
                 log("loaded in $pkg")
-                hookMediaSession(lpparam.classLoader)
-                hookMusicForeground(pkg)
+                hookMusicForeground(pkg, lpparam.classLoader)
             }
         }
+    }
+
+    private fun installHooksIfEnabled(classLoader: ClassLoader) {
+        if (hooksInstalled) return
+        if (!OverlayPrefs.lspEnabled) return
+        hooksInstalled = true
+        hookMediaSession(classLoader)
     }
 
     private fun hookMediaSession(classLoader: ClassLoader) {
@@ -83,7 +93,7 @@ class LspModule : IXposedHookLoadPackage {
 
     /** Adds 锁定歌词 / 解锁歌词 / 隐藏歌词 to whatever state Spotify publishes. */
     private fun augmentWithLyricActions(state: PlaybackState): PlaybackState = runCatching {
-        if (!OverlayPrefs.cardButton) return state
+        if (!OverlayPrefs.lspEnabled || !OverlayPrefs.cardButton) return state
         // A single "词" action replaces the old lock/unlock/hide trio: icon 0 lets
         // the system card fall back to the label text.
         PlaybackState.Builder(state)
@@ -190,7 +200,7 @@ class LspModule : IXposedHookLoadPackage {
 
     private var controllerReady = false
 
-    private fun hookMusicForeground(pkg: String) {
+    private fun hookMusicForeground(pkg: String, classLoader: ClassLoader) {
         // Register the app's subscription listener as early as possible: Spotify may be
         // paused, so no MediaSession callback (and no lazy registration) would happen.
         runCatching {
@@ -204,7 +214,9 @@ class LspModule : IXposedHookLoadPackage {
                         OverlayPrefs.install(app)
                         OverlayPrefs.addListener {
                             LspPublisher.refreshOverlayFromPrefs(app)
+                            installHooksIfEnabled(classLoader)
                         }
+                        installHooksIfEnabled(classLoader)
                         LspPublisher.ensureSubscriptionReceiver(app)
                     }
                 },

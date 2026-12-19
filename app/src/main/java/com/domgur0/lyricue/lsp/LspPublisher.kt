@@ -191,7 +191,13 @@ internal object LspPublisher {
         runCatching {
             val receiver = object : android.content.BroadcastReceiver() {
                 override fun onReceive(context: Context, intent: Intent) {
-                    if (!LspToken.matches(intent.getStringExtra(LspProtocol.EXTRA_TOKEN))) return
+                    val candidate = intent.getStringExtra(LspProtocol.EXTRA_TOKEN)
+                    if (LspToken.value.isEmpty()) {
+                        // The app may broadcast SUBSCRIBE before the overlay-settings
+                        // token handoff; trust the first token like OverlayPrefs does.
+                        LspToken.adopt(context, candidate)
+                    }
+                    if (!LspToken.matches(candidate)) return
                     when (intent.action) {
                         LspProtocol.ACTION_SUBSCRIBE -> {
                             // Lease: the app re-sends SUBSCRIBE every 10 s while visible.

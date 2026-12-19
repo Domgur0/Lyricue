@@ -54,8 +54,9 @@ internal object ModuleLyricPublisher {
                 it.ensureChannel()
                 flyme = it
             }
-            // Force repost: the Meizu provider module may attach late.
-            ticker.publish(line.text, title, force = true)
+            // Only notify when the line text changes; re-posting the same line
+            // resets the status-bar scroll animation on long lyrics.
+            ticker.publish(line.text, title)
         }
 
         if (OverlayPrefs.superLyricEnabled && index != lastIndex) {
