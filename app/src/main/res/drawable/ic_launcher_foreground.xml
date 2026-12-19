@@ -4,8 +4,26 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Music note -->
+    <!-- Three lyric lines, rounded caps; the last two fade so the icon reads as lyrics. -->
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M66.6,26.4 L66.6,60.9 A10.4,10.4 0,1 1,60.9 51.8 L60.9,36.2 L45.9,39.9 L45.9,68.4 A10.4,10.4 0,1 1,40.2 59.3 L40.2,35.4 A3,3 0,0 1,42.4 32.4 L63.6,27.1 A3,3 0,0 1,66.6 26.4 Z" />
+        android:pathData="M38,46 H68"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="5"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M38,56 H62"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeAlpha="0.72"
+        android:strokeWidth="5"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M38,66 H55"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeAlpha="0.45"
+        android:strokeWidth="5"
+        android:strokeLineCap="round" />
+    <!-- Miuix blue accent dot -->
+    <path
+        android:pathData="M74,46 m-2.6,0 a2.6,2.6 0,1 1,5.2 0 a2.6,2.6 0,1 1,-5.2 0"
+        android:fillColor="#FF39B4E8" />
 </vector>
