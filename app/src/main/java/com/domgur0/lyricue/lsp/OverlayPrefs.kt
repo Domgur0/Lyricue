@@ -1,4 +1,4 @@
-﻿package com.domgur0.lyricue.lsp
+package com.domgur0.lyricue.lsp
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -106,12 +106,10 @@ internal object OverlayPrefs {
                 when (intent.action) {
                     else -> {
                         val candidate = intent.getStringExtra(LspProtocol.EXTRA_TOKEN)
-                        if (LspToken.value.isEmpty()) {
-                            // Trust on first use: the app pushes its random token.
-                            LspToken.adopt(appContext, candidate)
-                        } else if (!LspToken.matches(candidate)) {
-                            return
-                        }
+                        // Always adopt the app's current token: a reinstall or
+                        // debug/release switch changes it, and keeping the old one
+                        // silently blocks all state and control broadcasts.
+                        if (!LspToken.adopt(appContext, candidate)) return
                         intent.getStringExtra(LspProtocol.EXTRA_JSON)?.let { apply(appContext, it) }
                     }
                 }
@@ -165,7 +163,7 @@ internal object OverlayPrefs {
     }
 
     private fun load(context: Context) {
-        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val raw = context.getSharedPreferences(prefsName(), Context.MODE_PRIVATE)
             .getString(KEY, null) ?: return
         apply(context, raw, persist = false)
     }
@@ -197,7 +195,7 @@ internal object OverlayPrefs {
         if (node.has("offsetY")) offsetY = node.optInt("offsetY")
 
         if (persist) {
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            context.getSharedPreferences(prefsName(), Context.MODE_PRIVATE)
                 .edit().putString(KEY, json).apply()
         }
         XposedLog.log("appearance accent=${accent} flyme=${flymeEnabled} super=${superLyricEnabled} appOverlay=${isAppOverlayRunning()}")
@@ -244,10 +242,12 @@ internal object OverlayPrefs {
         ).toJsonObject().apply {
             offsetY?.let { put("offsetY", it) }
         }.toString()
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        context.getSharedPreferences(prefsName(), Context.MODE_PRIVATE)
             .edit().putString(KEY, json).apply()
     }
 
-    private const val PREFS = "lyricify_lsp_appearance"
+    private fun prefsName(): String =
+        "lyricify_lsp_appearance_" + com.domgur0.lyricue.BuildConfig.APPLICATION_ID.replace('.', '_')
+
     private const val KEY = "overlay"
 }

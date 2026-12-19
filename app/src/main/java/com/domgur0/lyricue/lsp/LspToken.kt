@@ -26,10 +26,14 @@ internal object LspToken {
     /** Adopt the token on first use (module processes start with an empty value). */
     fun adopt(context: Context, candidate: String?): Boolean {
         if (candidate.isNullOrBlank()) return false
+        // Tokens are UUIDs. The app re-broadcasts its current token periodically,
+        // so a reinstall / package switch updates the module instead of leaving a
+        // stale token that blocks every subscription and state broadcast.
+        if (runCatching { UUID.fromString(candidate) }.isFailure) return false
         if (value != candidate) {
             value = candidate
             runCatching {
-                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                context.getSharedPreferences(prefsName(), Context.MODE_PRIVATE)
                     .edit().putString(KEY, candidate).apply()
             }
         }
@@ -38,10 +42,14 @@ internal object LspToken {
 
     fun load(context: Context) {
         if (value.isNotEmpty()) return
-        val stored = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val stored = context.getSharedPreferences(prefsName(), Context.MODE_PRIVATE)
             .getString(KEY, "").orEmpty()
         if (stored.isNotEmpty()) value = stored
     }
+
+    /** Separate debug/release modules (different applicationId) never share a token. */
+    private fun prefsName(): String =
+        "lyricify_lsp_token_" + com.domgur0.lyricue.BuildConfig.APPLICATION_ID.replace('.', '_')
 
     /** App-side: set from its persisted settings. */
     fun setAppToken(token: String) {
@@ -50,6 +58,5 @@ internal object LspToken {
 
     fun newToken(): String = UUID.randomUUID().toString()
 
-    private const val PREFS = "lyricify_lsp_token"
     private const val KEY = "token"
 }

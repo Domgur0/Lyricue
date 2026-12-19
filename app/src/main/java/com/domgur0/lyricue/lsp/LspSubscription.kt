@@ -16,8 +16,8 @@ object LspSubscription {
     private val owners = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
     fun subscribe(context: Context?, owner: String = "default") {
-        val first = synchronized(owners) { owners.add(owner) && owners.size == 1 }
-        if (first && context != null) send(context, LspProtocol.ACTION_SUBSCRIBE)
+        synchronized(owners) { owners.add(owner) }
+        if (context != null) send(context, LspProtocol.ACTION_SUBSCRIBE)
     }
 
     fun unsubscribe(context: Context?, owner: String = "default") {

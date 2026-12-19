@@ -103,7 +103,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         PlayerHub.removeConsumer("ui")
-        if (PlayerHub.settings.lspEnabled.value) LspStateClient.stop(this, "ui")
+        LspStateClient.stop(this, "ui")
         LspOverlaySettings.appForeground = false
         LspOverlaySettings.push(this)
         super.onStop()

@@ -17,6 +17,7 @@ internal object LspStateClient {
     fun start(context: Context, owner: String = "default") {
         LspSubscription.subscribe(context, owner)
         synchronized(registered) { registered.add(owner) }
+        LspSubscription.renew(context)
     }
 
     fun stop(context: Context, owner: String = "default") {

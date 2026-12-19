@@ -208,7 +208,8 @@ object SystemUiOverlay {
         }
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context, intent: Intent) {
-                if (!LspToken.matches(intent.getStringExtra(LspProtocol.EXTRA_TOKEN))) return
+                val candidate = intent.getStringExtra(LspProtocol.EXTRA_TOKEN)
+                if (!LspToken.adopt(ctx, candidate)) return
                 when (intent.action) {
                     LspProtocol.ACTION_SYSTEM_STATE ->
                         intent.getStringExtra(LspProtocol.EXTRA_JSON)?.let(::onState)

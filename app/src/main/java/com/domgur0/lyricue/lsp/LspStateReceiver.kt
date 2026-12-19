@@ -10,8 +10,8 @@ import com.domgur0.lyricue.core.PlayerHub
 class LspStateReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (!LspToken.matches(intent.getStringExtra(LspProtocol.EXTRA_TOKEN))) return
         PlayerHub.initialize(context.applicationContext)
+        if (!LspToken.matches(intent.getStringExtra(LspProtocol.EXTRA_TOKEN))) return
         if (intent.action == LspProtocol.ACTION_OVERLAY_DIAG) {
             intent.getStringExtra(LspProtocol.EXTRA_DIAG)?.let(OverlayDiag::fromJson)
                 ?.let(OverlayDiagnostics::record)

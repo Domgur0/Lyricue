@@ -22,6 +22,7 @@ import com.domgur0.lyricue.core.OverlaySecondary
 import com.domgur0.lyricue.core.PlayerHub
 import com.domgur0.lyricue.core.ThemeMode
 import com.domgur0.lyricue.lsp.LspOverlaySettings
+import com.domgur0.lyricue.lsp.LspStateClient
 import com.domgur0.lyricue.lsp.LspPlaybackSource
 import com.domgur0.lyricue.ui.components.ColorSwatchRow
 import com.domgur0.lyricue.ui.components.SectionSpacer
@@ -170,7 +171,9 @@ fun SettingsScreen(
                             settings.setLspEnabled(enabled)
                             if (enabled) {
                                 LspPlaybackSource.clear()
+                                LspStateClient.start(context, "ui")
                             } else {
+                                LspStateClient.stop(context, "ui")
                                 PlayerHub.onLspDisabled()
                             }
                             LspOverlaySettings.push(context)

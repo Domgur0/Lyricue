@@ -158,12 +158,12 @@ internal object LspPublisher {
     }
 
     fun captureState(state: PlaybackState) {
-        if (!OverlayPrefs.lspEnabled) return
         val stateChanged = state.state != playState
         playState = state.state
         positionMs = state.position
         speed = state.playbackSpeed
         positionUpdatedAt = SystemClock.elapsedRealtime()
+        if (!OverlayPrefs.lspEnabled) return
         publish(force = stateChanged)
         if (state.state == PlaybackState.STATE_NONE || state.state == PlaybackState.STATE_STOPPED) {
             heartbeatRunning = false
@@ -192,16 +192,18 @@ internal object LspPublisher {
             val receiver = object : android.content.BroadcastReceiver() {
                 override fun onReceive(context: Context, intent: Intent) {
                     val candidate = intent.getStringExtra(LspProtocol.EXTRA_TOKEN)
-                    if (LspToken.value.isEmpty()) {
-                        // The app may broadcast SUBSCRIBE before the overlay-settings
-                        // token handoff; trust the first token like OverlayPrefs does.
-                        LspToken.adopt(context, candidate)
-                    }
-                    if (!LspToken.matches(candidate)) return
+                    if (!LspToken.adopt(context, candidate)) return
                     when (intent.action) {
                         LspProtocol.ACTION_SUBSCRIBE -> {
                             // Lease: the app re-sends SUBSCRIBE every 10 s while visible.
                             bridgeLeaseUntil = SystemClock.elapsedRealtime() + SUBSCRIPTION_LEASE_MS
+                            // The app may have opened after metadata was captured while
+                            // LSP was off, or lyrics were never fetched: make sure both
+                            // are available before answering.
+                            if (title.isNotBlank()) {
+                                ensureHeartbeat()
+                                SystemUiLyrics.ensure(title, artist, album, durationMs)
+                            }
                             publish(force = true)
                             SystemUiLyrics.sendToApp()
                         }
@@ -262,6 +264,17 @@ internal object LspPublisher {
 
     /** Re-applies the cached overlay state after appearance settings changed. */
     fun refreshOverlayFromPrefs(context: Context) {
+        if (OverlayPrefs.lspEnabled) {
+            // LSP was just enabled: publish whatever state we already captured so
+            // the app does not wait for the next playback event, and fetch lyrics.
+            if (title.isNotBlank()) {
+                ensureHeartbeat()
+                SystemUiLyrics.ensure(title, artist, album, durationMs)
+            }
+            publish(force = true)
+            refreshOverlayNotification(context)
+            return
+        }
         if (!OverlayPrefs.lspEnabled) {
             // LSP was turned off: stop all module-side work and clear the state.
             heartbeatRunning = false

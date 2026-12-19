@@ -14,9 +14,8 @@ import com.domgur0.lyricue.core.PlayerHub
 class LspOverlayChangeReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (!LspToken.matches(intent.getStringExtra(LspProtocol.EXTRA_TOKEN))) return
-
         PlayerHub.initialize(context.applicationContext)
+        if (!LspToken.matches(intent.getStringExtra(LspProtocol.EXTRA_TOKEN))) return
         val settings = PlayerHub.settings
         when (intent.getStringExtra(LspProtocol.EXTRA_KEY)) {
             "color" -> intent.getStringExtra(LspProtocol.EXTRA_VALUE)
