@@ -2,39 +2,37 @@
 
 Lyricue 是一款为 Android 设计的实时歌词应用：读取音乐软件的播放状态，在应用内和桌面上同步显示歌词，并支持 Flyme 状态栏歌词与 SuperLyric。
 
-它使用 **Kotlin + Jetpack Compose + [Miuix](https://github.com/compose-miuix-ui/miuix)** 编写，外观遵循 HyperOS 风格。同一个 APK 也可以作为 **LSPosed 模块**使用，为任意被勾选的音乐软件提供更精准的播放状态读取。
-
-> 本项目参考并重写了 [Domgur0/Lyricify-Lyrics-Helper](https://github.com/Domgur0/Lyricify-Lyrics-Helper)。
+它使用 **Kotlin + Jetpack Compose +** [**Miuix**](https://github.com/compose-miuix-ui/miuix) 编写，外观遵循 HyperOS 风格。同一个 APK 也可以作为 **LSPosed 模块**使用，为任意被勾选的音乐软件提供更精准的播放状态读取。
 
 ## 功能
 
-- 实时同步歌词，支持翻译与罗马音
-- 跟随封面取色，适配浅色 / 深色主题
-- 桌面悬浮歌词：锁定（点击穿透）、隐藏、暂停自动收起、长句滚动
-- 兼容模式：无需 root / LSPosed，通过系统媒体会话读取任意音乐软件
-- LSP 精准模式：通过 LSPosed 模块读取音乐软件内部播放状态，并可在无后台模式下由系统界面绘制悬浮歌词
-- Flyme 状态栏歌词
-- SuperLyric 集成
-- 多个歌词源：Spotify 官方、网易云、QQ 音乐、LRCLIB、Musixmatch、AMLL / Melisma、Spicy Lyrics
-- 繁简搜索变体，提高繁体歌名 / 作者名的命中率
-- 通知诊断：查看悬浮歌词通知的状态与失败原因
+* 实时同步歌词，支持翻译与罗马音
+* 跟随封面取色，适配浅色 / 深色主题
+* 桌面悬浮歌词：锁定（点击穿透）、隐藏、暂停自动收起、长句滚动
+* 兼容模式：无需 root / LSPosed，通过系统媒体会话读取任意音乐软件
+* LSP 精准模式：通过 LSPosed 模块读取音乐软件内部播放状态，并可在无后台模式下由系统界面绘制悬浮歌词
+* Flyme 状态栏歌词
+* SuperLyric 集成
+* 多个歌词源：Spotify 官方、网易云、QQ 音乐、LRCLIB、Musixmatch、AMLL / Melisma、Spicy Lyrics
+* 繁简搜索变体，提高繁体歌名 / 作者名的命中率
+* 通知诊断：查看悬浮歌词通知的状态与失败原因
 
 ## 安装
 
 从 [Releases](https://github.com/Domgur0/Lyricue/releases) 下载 APK 安装。
 
-- **正式版**：包名 `com.domgur0.lyricue`
-- **Debug 版**：包名 `com.domgur0.lyricue.debug`，可与正式版共存，供开发调试使用
+* **正式版**：包名 `com.domgur0.lyricue`
+* **Debug 版**：包名 `com.domgur0.lyricue.debug`，可与正式版共存，供开发调试使用
 
 > 首次使用需要授予必要的权限（见下文）。LSP 模式还需要安装并启用 LSPosed。
 
 ## 模式说明
 
-| 模式 | 适用情况 | 播放状态来源 | 悬浮歌词 | 需要 LSPosed |
-|---|---|---|---|---|
-| 兼容模式 | 不想 root / 没有 LSPosed | 系统媒体会话（需通知使用权） | App 自行绘制 | 否 |
-| LSP 精准模式（有后台） | 已安装 LSPosed，希望更精准 | 模块读取音乐软件播放状态 | App 自行绘制 | 是 |
-| LSP 精准模式（无后台） | 已安装 LSPosed，且不希望 App 常驻后台 | 模块读取音乐软件播放状态 | SystemUI 绘制 | 是 |
+|模式|适用情况|播放状态来源|悬浮歌词|需要 LSPosed|
+|-|-|-|-|-|
+|兼容模式|不想 root / 没有 LSPosed|系统媒体会话（需通知使用权）|App 自行绘制|否|
+|LSP 精准模式（有后台）|已安装 LSPosed，希望更精准|模块读取音乐软件播放状态|App 自行绘制|是|
+|LSP 精准模式（无后台）|已安装 LSPosed，且不希望 App 常驻后台|模块读取音乐软件播放状态|SystemUI 绘制|是|
 
 ### 兼容模式
 
@@ -61,18 +59,18 @@ Lyricue 是一款为 Android 设计的实时歌词应用：读取音乐软件的
 
 ### 歌词页
 
-- 顶部显示正在播放卡片：封面、歌名、歌手、来源、进度与播放控制
-- 歌词列表当前行高亮，点击可跳转进度
-- 没有识别到歌曲时歌词区保持空白；有歌曲但暂无歌词时显示「歌名 - 歌手」
+* 顶部显示正在播放卡片：封面、歌名、歌手、来源、进度与播放控制
+* 歌词列表当前行高亮，点击可跳转进度
+* 没有识别到歌曲时歌词区保持空白；有歌曲但暂无歌词时显示「歌名 - 歌手」
 
 ### 悬浮歌词
 
-- 点击歌词打开控制面板：锁定、上一首、播放 / 暂停、下一首、歌词设置
-- 可设置颜色、字号、显示行数（1–3 行）、副行（翻译 / 罗马音 / 关闭）
-- 锁定后窗口点击穿透；隐藏后通过通知恢复
-- 暂停一段时间后自动收起，恢复播放后重新出现
-- 长句自动滚动，暂停时冻结
-- 悬浮开关关闭后不会自动重新打开（首次运行会自动开启一次）
+* 点击歌词打开控制面板：锁定、上一首、播放 / 暂停、下一首、歌词设置
+* 可设置颜色、字号、显示行数（1–3 行）、副行（翻译 / 罗马音 / 关闭）
+* 锁定后窗口点击穿透；隐藏后通过通知恢复
+* 暂停一段时间后自动收起，恢复播放后重新出现
+* 长句自动滚动，暂停时冻结
+* 悬浮开关关闭后不会自动重新打开（首次运行会自动开启一次）
 
 ### 媒体卡片「词」按钮
 
@@ -84,8 +82,8 @@ Lyricue 是一款为 Android 设计的实时歌词应用：读取音乐软件的
 
 如果使用「魅族歌词支持」模块：
 
-- 兼容模式 / LSP 有后台：作用域只勾选 Lyricue
-- LSP 无后台：作用域只勾选当前音乐软件
+* 兼容模式 / LSP 有后台：作用域只勾选 Lyricue
+* LSP 无后台：作用域只勾选当前音乐软件
 
 ### SuperLyric
 
@@ -97,9 +95,9 @@ Lyricue 通过 Binder 向 SuperLyric 模块推送行级歌词。需要在设置�
 
 Spotify 官方 → 网易云 → QQ 音乐 → LRCLIB → Musixmatch → AMLL / Melisma → Spicy Lyrics
 
-- Spotify 官方歌词需要 `sp_dc`
-- Spicy Lyrics 需要自己的客户端密钥
-- AMLL / Melisma 需要 Spotify 曲目 ID
+* Spotify 官方歌词需要 `sp\_dc`
+* Spicy Lyrics 需要自己的客户端密钥
+* AMLL / Melisma 需要 Spotify 曲目 ID
 
 模块内（LSP 模式）使用网易云 / LRCLIB / QQ 三个来源。
 
@@ -125,10 +123,10 @@ Flyme 状态栏歌词依赖系统的 ticker 支持。非魅族系统上它可能
 
 ### 环境
 
-- JDK 21
-- Android SDK：compileSdk 37.2 / targetSdk 36 / minSdk 26
-- Gradle 9.7.1
-- Kotlin 2.4.20
+* JDK 21
+* Android SDK：compileSdk 37.2 / targetSdk 36 / minSdk 26
+* Gradle 9.7.1
+* Kotlin 2.4.20
 
 在 `local.properties` 中配置 SDK 路径后：
 
@@ -138,8 +136,8 @@ Flyme 状态栏歌词依赖系统的 ticker 支持。非魅族系统上它可能
 ./gradlew testDebugUnitTest
 ```
 
-- Debug APK：`app/build/outputs/apk/debug/app-debug.apk`
-- Release APK：`app/build/outputs/apk/release/`，正式发布需要配置签名后构建
+* Debug APK：`app/build/outputs/apk/debug/app-debug.apk`
+* Release APK：`app/build/outputs/apk/release/`，正式发布需要配置签名后构建
 
 ## 项目结构
 
@@ -158,14 +156,14 @@ app/src/main/java/com/domgur0/lyricue/
 
 欢迎提交 Issue 和 Pull Request。提交前请确保：
 
-- `./gradlew testDebugUnitTest` 通过
-- `./gradlew assembleDebug` 可以正常构建
+* `./gradlew testDebugUnitTest` 通过
+* `./gradlew assembleDebug` 可以正常构建
 
 ## 致谢
 
-- [Miuix](https://github.com/compose-miuix-ui/miuix) — HyperOS 风格 Compose 组件
-- [Lyricify-Lyrics-Helper](https://github.com/Domgur0/Lyricify-Lyrics-Helper) — 原项目与歌词源参考
-- [LyricProvider](https://github.com/Domgur0/LyricProvider) — 魅族歌词模块参考
+* [Miuix](https://github.com/compose-miuix-ui/miuix) — HyperOS 风格 Compose 组件
+* [Lyricify-Lyrics-Helper](https://github.com/Domgur0/Lyricify-Lyrics-Helper) — 原项目与歌词源参考
+* [LyricProvider](https://github.com/Domgur0/LyricProvider) — 魅族歌词模块参考
 
 ## License
 
@@ -173,8 +171,9 @@ app/src/main/java/com/domgur0/lyricue/
 
 ## 已知限制
 
-- 暂无逐字 / 音节级高亮
-- 不支持酷狗 KRC 格式
-- Spotify 官方歌词依赖非公开接口，可能失效
-- 媒体卡片「词」按钮在部分 ROM 上不显示
-- Flyme 状态栏歌词的滚动效果依赖系统支持
+* 暂无逐字 / 音节级高亮
+* 不支持酷狗 KRC 格式
+* Spotify 官方歌词依赖非公开接口，可能失效
+* 媒体卡片「词」按钮在部分 ROM 上不显示
+* Flyme 状态栏歌词的滚动效果依赖系统支持
+
