@@ -64,10 +64,6 @@ object LspProtocol {
     const val EXTRA_ART = "art"
     const val EXTRA_TOKEN = "token"
 
-    /** Legacy public constant kept only for compatibility; receivers now validate
-     *  against the per-install random token in [LspToken] instead. */
-    @Deprecated("Use LspToken.value")
-    const val TOKEN = "lyricify-lsp-v1"
 
     const val LAUNCH_ACTIVITY = "com.domgur0.lyricue.lsp.LspLaunchActivity"
     const val RECEIVER_CLASS = "com.domgur0.lyricue.lsp.LspStateReceiver"

@@ -12,3 +12,6 @@ captures/
 *.jks
 *.keystore
 app/build/
+
+dist/
+docs/screenshots/

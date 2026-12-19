@@ -56,8 +56,7 @@
 
 ### 构建产物
 
-- `dist/Lyricue-2.0.0-debug.apk`：可安装，包名带 `.debug`。
-- `dist/Lyricue-2.0.0-release-unsigned.apk`：R8 + 资源压缩后的**未签名**包，需要自行签名后安装。
+- 构建后产物位于 `app/build/outputs/apk/debug/app-debug.apk` 与 `app/build/outputs/apk/release/app-release-unsigned.apk`；仓库不提交 APK，正式版通过 GitHub Release 附件分发。
 
 ### 兼容模式（无需 root / LSPosed）
 
@@ -324,10 +323,7 @@ app/src/main/java/com/lyricify/lyrics/miuix/
 ```
 
 - Debug APK：`app/build/outputs/apk/debug/app-debug.apk`。
-- Release APK：R8 + 资源压缩，需要自行配置签名；当前 `dist/Lyricue-2.0.0-release-unsigned.apk` 未签名。
-- 当前 `dist` 产物：
-  - Debug：13,028,985 bytes。
-  - Release unsigned：1,688,871 bytes。
+- Release APK：R8 + 资源压缩，需要自行配置签名；构建后位于 `app/build/outputs/apk/release/app-release-unsigned.apk`，签名后作为 GitHub Release 附件上传（不提交进仓库）。
 
 ### 测试
 
