@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- LSPosed shows these in the module's scope picker as recommended apps. -->
+    <string-array name="xposed_scope">
+        <item>com.spotify.music</item>
+        <item>com.android.systemui</item>
+    </string-array>
+</resources>

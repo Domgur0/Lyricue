@@ -1,0 +1,45 @@
+version: 1
+summary: { total: 6, passed: 6, failed: 0 }
+checks:
+  - id: C1
+    assert: "P2-1 模块在 LSP 关闭后停止工作"
+    run: "grep -n 'OverlayPrefs.lspEnabled' app/src/main/java/com/lyricify/lyrics/miuix/lsp/LspPublisher.kt app/src/main/java/com/lyricify/lyrics/miuix/lsp/SystemUiLyrics.kt app/src/main/java/com/lyricify/lyrics/miuix/lsp/LspModule.kt"
+    expect: "publish/heartbeat/ensure/onResume all gated"
+    measured: "LspPublisher publish/ensureHeartbeat/captureMetadata/captureState/heartbeat 均检查 lspEnabled；SystemUiLyrics.ensure 检查；LspModule onResume 检查；refreshOverlayFromPrefs 关闭时清空状态并停心跳"
+    result: pass
+    source: F1
+  - id: C2
+    assert: "P2-2 线程可见性与抓取失败重试"
+    run: "grep -c '@Volatile' app/src/main/java/com/lyricify/lyrics/miuix/lsp/LspPublisher.kt; grep -n 'key = null' app/src/main/java/com/lyricify/lyrics/miuix/lsp/SystemUiLyrics.kt"
+    expect: "@Volatile on shared fields; key cleared on failure"
+    measured: "LspPublisher 新增 12 处 @Volatile；SystemUiLyrics 失败分支 key = null"
+    result: pass
+    source: F2
+  - id: C3
+    assert: "P2-3 死代码清理与横向拖动"
+    run: "grep -n 'sendActive|systemOverlayActive|mediaSession' app/src/main/java/com/lyricify/lyrics/miuix/lsp/SystemUiOverlay.kt app/src/main/java/com/lyricify/lyrics/miuix/lsp/OverlayPrefs.kt app/src/main/java/com/lyricify/lyrics/miuix/overlay/FloatingLyricsService.kt"
+    expect: "no matches in those files"
+    measured: "三文件中无 sendActive/systemOverlayActive/mediaSession 字段；applyHorizontalPosition 不再强制 horizontalOffset=0，拖动限制 ±25% 宽度"
+    result: pass
+    source: F3
+  - id: C4
+    assert: "P2-4 文案更新"
+    run: "grep -n '尝试在系统媒体卡片显示' app/src/main/java/com/lyricify/lyrics/miuix/ui/SettingsScreen.kt"
+    expect: "summary matches requested text"
+    measured: "SettingsScreen 媒体卡片「词」按钮 summary = 「尝试在系统媒体卡片显示『词』按钮（部分 ROM 不显示）」"
+    result: pass
+    source: F4
+  - id: C5
+    assert: "P2-5 诊断不唤醒 App 且可主动查询"
+    run: "grep -n 'isBridgeActive\\|ACTION_QUERY_OVERLAY_DIAG\\|queryDiagFromModules' app/src/main/java/com/lyricify/lyrics/miuix/lsp/LockNotifier.kt app/src/main/java/com/lyricify/lyrics/miuix/lsp/LspPublisher.kt app/src/main/java/com/lyricify/lyrics/miuix/lsp/SystemUiBridge.kt app/src/main/java/com/lyricify/lyrics/miuix/ui/SettingsScreen.kt"
+    expect: "broadcast only when bridge active; query action + sheet query"
+    measured: "LockNotifier.record 仅在 LspPublisher.isBridgeActive() 时 sendNotifyDiag；新增 ACTION_QUERY_OVERLAY_DIAG 与 SystemUiBridge.queryDiagFromModules；NotifyDiagSheet LaunchedEffect 主动查询"
+    result: pass
+    source: F5
+  - id: C6
+    assert: "P2-6 新增单测并通过全部离线测试"
+    run: "gradle testDebugUnitTest --tests ... assembleDebug assembleRelease --no-daemon"
+    expect: "BUILD SUCCESSFUL; 44 tests 0 failures"
+    measured: "exit=0; files=9 tests=44 failures=0; app-debug.apk=13028985 bytes; app-release-unsigned.apk=1688871 bytes"
+    result: pass
+    source: F6
