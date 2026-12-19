@@ -1,4 +1,4 @@
-﻿package com.domgur0.lyricue
+package com.domgur0.lyricue
 
 import com.domgur0.lyricue.data.lyrics.providers.QqMusicProvider
 import com.domgur0.lyricue.data.model.TrackQuery
@@ -17,6 +17,10 @@ class QqProviderNetworkTest {
 
     @Test
     fun fetchesSyncedLyricsForAKnownSong() = runBlocking {
+        org.junit.Assume.assumeTrue(
+            "Set LYRICUE_LIVE_TESTS=1 to run live network tests",
+            System.getenv("LYRICUE_LIVE_TESTS") == "1",
+        )
         val lyrics = QqMusicProvider().fetch(
             TrackQuery(title = "晴天", artist = "周杰伦", album = null, durationMs = 269_000),
         )

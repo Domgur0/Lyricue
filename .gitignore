@@ -15,3 +15,7 @@ app/build/
 
 dist/
 docs/screenshots/
+
+docs/
+EVIDENCE.md
+P0-EXEC.yml

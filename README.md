@@ -138,6 +138,7 @@ Flyme 状态栏歌词依赖系统的 ticker 支持。非魅族系统上它可能
 
 * Debug APK：`app/build/outputs/apk/debug/app-debug.apk`
 * Release APK：`app/build/outputs/apk/release/`，正式发布需要配置签名后构建
+* 联网测试（Musixmatch / AMLL / QQ）默认跳过；需要真实联网验证时设置环境变量 `LYRICUE_LIVE_TESTS=1` 再运行 `./gradlew testDebugUnitTest`
 
 ### 自动发布（GitHub Actions）
 

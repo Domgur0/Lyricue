@@ -1,4 +1,4 @@
-﻿package com.domgur0.lyricue
+package com.domgur0.lyricue
 
 import com.domgur0.lyricue.data.lyrics.providers.AmllProvider
 import com.domgur0.lyricue.data.lyrics.providers.MusixmatchProvider
@@ -22,6 +22,10 @@ class NewProvidersNetworkTest {
 
     @Test
     fun musixmatchReturnsSyncedLyrics() = runBlocking {
+        org.junit.Assume.assumeTrue(
+            "Set LYRICUE_LIVE_TESTS=1 to run live network tests",
+            System.getenv("LYRICUE_LIVE_TESTS") == "1",
+        )
         if (!online()) return@runBlocking
         val lyrics = MusixmatchProvider().fetch(
             TrackQuery("Never Gonna Give You Up", "Rick Astley", null, 213_000L),
@@ -31,6 +35,10 @@ class NewProvidersNetworkTest {
 
     @Test
     fun amllReturnsLyricsForSpotifyId() = runBlocking {
+        org.junit.Assume.assumeTrue(
+            "Set LYRICUE_LIVE_TESTS=1 to run live network tests",
+            System.getenv("LYRICUE_LIVE_TESTS") == "1",
+        )
         if (!online()) return@runBlocking
         val lyrics = AmllProvider().fetch(
             TrackQuery(
