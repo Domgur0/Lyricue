@@ -1,4 +1,6 @@
-﻿plugins {
+import java.util.Base64
+
+plugins {
     id("com.android.application")
 
     id("org.jetbrains.kotlin.plugin.compose")
@@ -32,6 +34,26 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
 
+    // Optional release signing from CI secrets. When the environment variables are
+    // absent the release build stays unsigned (usable for local/CI artifact builds).
+    val keystoreBase64 = System.getenv("LYRICUE_KEYSTORE_BASE64")
+    val keystoreFile = keystoreBase64?.takeIf { it.isNotBlank() }?.let { b64 ->
+        val out = layout.buildDirectory.file("release-keystore.jks").get().asFile
+        out.parentFile.mkdirs()
+        out.writeBytes(Base64.getDecoder().decode(b64))
+        out
+    }
+    signingConfigs {
+        if (keystoreFile != null) {
+            create("release") {
+                storeFile = keystoreFile
+                storePassword = System.getenv("LYRICUE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("LYRICUE_KEY_ALIAS")
+                keyPassword = System.getenv("LYRICUE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
@@ -44,6 +66,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 

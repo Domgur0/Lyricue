@@ -139,6 +139,22 @@ Flyme 状态栏歌词依赖系统的 ticker 支持。非魅族系统上它可能
 * Debug APK：`app/build/outputs/apk/debug/app-debug.apk`
 * Release APK：`app/build/outputs/apk/release/`，正式发布需要配置签名后构建
 
+### 自动发布（GitHub Actions）
+
+仓库自带 `.github/workflows/release.yml`：
+
+- 推送 `v*` 标签（如 `v2.0.0`）时自动运行测试、构建 Debug 与 Release APK，并创建 GitHub Release 上传附件；
+- 也可以手动触发（Actions → Release → Run workflow），只构建并上传 Artifact。
+
+Release 签名使用仓库 Secrets（Settings → Secrets and variables → Actions）：
+
+- `LYRICUE_KEYSTORE_BASE64`：keystore 文件的 Base64
+- `LYRICUE_KEYSTORE_PASSWORD`
+- `LYRICUE_KEY_ALIAS`
+- `LYRICUE_KEY_PASSWORD`
+
+未配置这些 Secrets 时 Release APK 为未签名版本（`app-release-unsigned.apk`），仍会上传供测试；Debug APK 始终可用。
+
 ## 项目结构
 
 ```
