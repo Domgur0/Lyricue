@@ -36,11 +36,20 @@ android {
 
     // Optional release signing from CI secrets. When the environment variables are
     // absent the release build stays unsigned (usable for local/CI artifact builds).
-    val keystoreBase64 = System.getenv("LYRICUE_KEYSTORE_BASE64")
+    // Secrets are often pasted with line breaks or surrounding whitespace; Base64
+    // tolerates that once stripped, so clean the value before decoding.
+    val keystoreBase64 = System.getenv("LYRICUE_KEYSTORE_BASE64")?.filterNot { it.isWhitespace() }
     val keystoreFile = keystoreBase64?.takeIf { it.isNotBlank() }?.let { b64 ->
         val out = layout.buildDirectory.file("release-keystore.jks").get().asFile
         out.parentFile.mkdirs()
-        out.writeBytes(Base64.getDecoder().decode(b64))
+        val bytes = runCatching { Base64.getDecoder().decode(b64) }.getOrElse {
+            throw GradleException(
+                "LYRICUE_KEYSTORE_BASE64 is not valid Base64 (length=${b64.length}). " +
+                    "Regenerate it with: [Convert]::ToBase64String([IO.File]::ReadAllBytes('lyricue-release.jks')) " +
+                    "and make sure only the Base64 text is stored in the secret.",
+            )
+        }
+        out.writeBytes(bytes)
         out
     }
     signingConfigs {
