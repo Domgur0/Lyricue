@@ -28,7 +28,7 @@ internal object SystemUiBridge {
                 LspProtocol.RECEIVER_CLASS,
             )
             .putExtra(LspProtocol.EXTRA_JSON, json)
-            .putExtra(LspProtocol.EXTRA_TOKEN, LspToken.value)
+            .putExtra(LspProtocol.EXTRA_TOKEN, LspToken.appValue())
             .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
         runCatching { context.sendBroadcast(intent) }
     }
@@ -87,7 +87,7 @@ internal object SystemUiBridge {
         val intent = Intent(LspProtocol.ACTION_LYRICS)
             .setClassName(com.domgur0.lyricue.BuildConfig.APPLICATION_ID, LspProtocol.RECEIVER_CLASS)
             .putExtra(LspProtocol.EXTRA_JSON, payload.toString())
-            .putExtra(LspProtocol.EXTRA_TOKEN, LspToken.value)
+            .putExtra(LspProtocol.EXTRA_TOKEN, LspToken.appValue())
             .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
         runCatching { context.sendBroadcast(intent) }
     }
@@ -125,7 +125,7 @@ internal object SystemUiBridge {
         val context = ctx ?: return
         val intent = Intent(LspProtocol.ACTION_OVERLAY_SETTINGS)
             .putExtra(LspProtocol.EXTRA_JSON, OverlayPrefs.currentJson())
-            .putExtra(LspProtocol.EXTRA_TOKEN, LspToken.value)
+            .putExtra(LspProtocol.EXTRA_TOKEN, LspToken.appValue())
             .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
         runCatching { context.sendBroadcast(intent) }
     }
@@ -138,7 +138,7 @@ internal object SystemUiBridge {
                 LspProtocol.RECEIVER_CLASS,
             )
             .putExtra(LspProtocol.EXTRA_DIAG, json)
-            .putExtra(LspProtocol.EXTRA_TOKEN, LspToken.value)
+            .putExtra(LspProtocol.EXTRA_TOKEN, LspToken.appValue())
             .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
         runCatching { ctx.sendBroadcast(intent) }
     }

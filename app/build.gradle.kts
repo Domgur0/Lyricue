@@ -19,8 +19,8 @@ android {
         applicationId = "com.domgur0.lyricue"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "2.0.4"
+        versionCode = 6
+        versionName = "2.0.5"
         resourceConfigurations += listOf("zh", "en")
     }
 

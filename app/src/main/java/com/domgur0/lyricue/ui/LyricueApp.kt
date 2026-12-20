@@ -285,20 +285,30 @@ private fun toggleOverlay(context: Context, enabled: Boolean, message: (String) 
     val settings = PlayerHub.settings
     val intent = Intent(context, FloatingLyricsService::class.java)
     settings.markOverlayConfigured()
+    // LSP + no-background: SystemUI draws the overlay; starting the app's own
+    // floating service would suppress the SystemUI window (appOverlay flag).
+    val useAppService = !(settings.lspEnabled.value && settings.noBackground.value)
     if (!enabled) {
         settings.setOverlayEnabled(false)
         context.stopService(intent)
+        com.domgur0.lyricue.lsp.LspOverlaySettings.push(context, force = true)
         return
     }
-    if (!NotificationAccess.canDrawOverlays(context)) {
+    if (useAppService && !NotificationAccess.canDrawOverlays(context)) {
         // Some ROMs keep the appop "allow" while canDrawOverlays() still reports false;
         // let the service try and fail gracefully instead of blocking the toggle here.
         message("如未显示，请在系统设置中允许“显示在其他应用上层”")
     }
     settings.setOverlayEnabled(true)
-    runCatching { ContextCompat.startForegroundService(context, intent) }
-        .onFailure {
-            settings.setOverlayEnabled(false)
-            message("无法启动悬浮歌词服务")
-        }
+    if (useAppService) {
+        runCatching { ContextCompat.startForegroundService(context, intent) }
+            .onFailure {
+                settings.setOverlayEnabled(false)
+                message("无法启动悬浮歌词服务")
+            }
+    } else {
+        // Stop a leftover app-drawn window from an earlier mode.
+        context.stopService(intent)
+    }
+    com.domgur0.lyricue.lsp.LspOverlaySettings.push(context, force = true)
 }

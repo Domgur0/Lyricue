@@ -1,4 +1,4 @@
-﻿package com.domgur0.lyricue
+package com.domgur0.lyricue
 
 import com.domgur0.lyricue.lsp.OverlayDiag
 import com.domgur0.lyricue.lsp.OverlayDiagnostics
@@ -42,6 +42,23 @@ class OverlayDiagnosticsTest {
         val text = OverlayDiagnostics.format(systemUi = null, notify = null)
         assertTrue(text.contains("尚未收到 SystemUI 状态"))
         assertTrue(text.contains("尚未尝试发通知"))
+    }
+
+    @Test
+    fun formatIncludesAppOverlayFlags() {
+        val diag = OverlayDiag(
+            kind = "systemui",
+            shown = false,
+            locked = false,
+            hidden = false,
+            overlayEnabled = true,
+            appOverlay = true,
+            appForeground = false,
+            result = "state",
+        )
+        val text = OverlayDiagnostics.format(diag, null)
+        assertTrue(text.contains("appOverlay=true"))
+        assertTrue(text.contains("appForeground=false"))
     }
 
     @Test

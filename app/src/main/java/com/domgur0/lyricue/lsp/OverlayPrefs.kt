@@ -80,6 +80,11 @@ internal object OverlayPrefs {
     /** Invoked on the main thread when the appearance changes. */
     var onChange: (() -> Unit)? = null
 
+    /** Invoked when the app's overlay switch changed from off to on. */
+    var onOverlayEnabled: (() -> Unit)? = null
+
+    private var wasOverlayEnabled: Boolean = overlayEnabled
+
     /** Extra listeners (e.g. music-app notification refresh); kept separate so a
      *  process-specific listener never replaces the SystemUI overlay's own refresh. */
     private val listeners = java.util.concurrent.CopyOnWriteArrayList<() -> Unit>()
@@ -110,6 +115,9 @@ internal object OverlayPrefs {
                         // debug/release switch changes it, and keeping the old one
                         // silently blocks all state and control broadcasts.
                         if (!LspToken.adopt(appContext, candidate)) return
+                        // Appearance is always sent by the app itself, so this also
+                        // tells us which token to use for messages back to the app.
+                        LspToken.adoptApp(appContext, candidate)
                         intent.getStringExtra(LspProtocol.EXTRA_JSON)?.let { apply(appContext, it) }
                     }
                 }
@@ -198,8 +206,11 @@ internal object OverlayPrefs {
             context.getSharedPreferences(prefsName(), Context.MODE_PRIVATE)
                 .edit().putString(KEY, json).apply()
         }
-        XposedLog.log("appearance accent=${accent} flyme=${flymeEnabled} super=${superLyricEnabled} appOverlay=${isAppOverlayRunning()}")
+        val enabledTurnedOn = appearance.overlayEnabled && !wasOverlayEnabled
+        wasOverlayEnabled = appearance.overlayEnabled
+        XposedLog.log("appearance accent=${accent} flyme=${flymeEnabled} super=${superLyricEnabled} appOverlay=${isAppOverlayRunning()} overlay=${overlayEnabled} turnedOn=${enabledTurnedOn}")
         onChange?.invoke()
+        if (enabledTurnedOn) onOverlayEnabled?.invoke()
         listeners.forEach { runCatching { it() } }
     }
 
@@ -224,7 +235,7 @@ internal object OverlayPrefs {
         return base
     }
 
-    private fun persist() {
+    fun persist() {
         val context = appContext ?: return
         val json = OverlayAppearance(
             accentHex = String.format("#%06X", accent and 0xFFFFFF),

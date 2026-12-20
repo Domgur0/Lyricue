@@ -23,6 +23,14 @@ internal object OverlayVisibility {
     fun appOwnsOverlay(lspEnabled: Boolean, noBackground: Boolean): Boolean =
         !lspEnabled || !noBackground
 
+    /** True when the app's own floating service should be started/stopped. */
+    fun usesAppService(lspEnabled: Boolean, noBackground: Boolean): Boolean =
+        !(lspEnabled && noBackground)
+
+    /** Turning the overlay switch on clears a previous manual hide. */
+    fun shouldResetHidden(wasEnabled: Boolean, nowEnabled: Boolean): Boolean =
+        !wasEnabled && nowEnabled
+
     /** Should the paused overlay stay hidden after the grace period? */
     fun pausedTooLong(state: Int, pausedAt: Long, now: Long): Boolean =
         state == 2 && pausedAt > 0L && now - pausedAt > PAUSE_GRACE_MS

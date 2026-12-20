@@ -18,6 +18,29 @@ internal object LspToken {
     var value: String = ""
         private set
 
+    /** Token the Lyricue app itself broadcasts with. In SystemUI it may differ from
+     *  [value] (which music-app modules also use); messages sent *to* the app must
+     *  use this one or the app drops them. */
+    @Volatile
+    private var appToken: String = ""
+
+    /** Adopts the app's token without touching the module token. */
+    fun adoptApp(context: Context, candidate: String?): Boolean {
+        if (candidate.isNullOrBlank()) return false
+        if (runCatching { UUID.fromString(candidate) }.isFailure) return false
+        if (appToken != candidate) {
+            appToken = candidate
+            runCatching {
+                context.getSharedPreferences(prefsName(), Context.MODE_PRIVATE)
+                    .edit().putString(KEY_APP, candidate).apply()
+            }
+        }
+        return true
+    }
+
+    /** Token to stamp on broadcasts addressed to the app. */
+    fun appValue(): String = appToken.ifEmpty { value }
+
     fun matches(candidate: String?): Boolean {
         val current = value
         return current.isNotEmpty() && candidate == current
@@ -42,9 +65,11 @@ internal object LspToken {
 
     fun load(context: Context) {
         if (value.isNotEmpty()) return
-        val stored = context.getSharedPreferences(prefsName(), Context.MODE_PRIVATE)
-            .getString(KEY, "").orEmpty()
+        val prefs = context.getSharedPreferences(prefsName(), Context.MODE_PRIVATE)
+        val stored = prefs.getString(KEY, "").orEmpty()
         if (stored.isNotEmpty()) value = stored
+        val storedApp = prefs.getString(KEY_APP, "").orEmpty()
+        if (storedApp.isNotEmpty()) appToken = storedApp
     }
 
     /** Separate debug/release modules (different applicationId) never share a token. */
@@ -53,10 +78,14 @@ internal object LspToken {
 
     /** App-side: set from its persisted settings. */
     fun setAppToken(token: String) {
-        if (token.isNotEmpty()) value = token
+        if (token.isNotEmpty()) {
+            value = token
+            appToken = token
+        }
     }
 
     fun newToken(): String = UUID.randomUUID().toString()
 
     private const val KEY = "token"
+    private const val KEY_APP = "app_token"
 }

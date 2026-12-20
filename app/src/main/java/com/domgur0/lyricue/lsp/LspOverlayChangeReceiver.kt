@@ -39,10 +39,28 @@ class LspOverlayChangeReceiver : BroadcastReceiver() {
                     ?.let(settings::setOverlaySecondary)
             }
 
-            "overlayEnabled" -> settings.setOverlayEnabled(
-                intent.getBooleanExtra(LspProtocol.EXTRA_VALUE, true),
-            )
+            "overlayEnabled" -> {
+                val enabled = intent.getBooleanExtra(LspProtocol.EXTRA_VALUE, true)
+                settings.setOverlayEnabled(enabled)
+                settings.markOverlayConfigured()
+                val useAppService = !(settings.lspEnabled.value && settings.noBackground.value)
+                val appIntent = android.content.Intent(
+                    context.applicationContext,
+                    com.domgur0.lyricue.overlay.FloatingLyricsService::class.java,
+                )
+                if (enabled && useAppService) {
+                    runCatching {
+                        androidx.core.content.ContextCompat.startForegroundService(
+                            context.applicationContext,
+                            appIntent,
+                        )
+                    }
+                } else if (!enabled || !useAppService) {
+                    // In LSP+no-background SystemUI draws; never leave the app window on.
+                    context.applicationContext.stopService(appIntent)
+                }
+            }
         }
-        LspOverlaySettings.push(context.applicationContext)
+        LspOverlaySettings.push(context.applicationContext, force = true)
     }
 }

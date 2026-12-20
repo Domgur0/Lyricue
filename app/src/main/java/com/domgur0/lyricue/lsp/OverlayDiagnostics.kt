@@ -18,6 +18,8 @@ data class OverlayDiag(
     val lspEnabled: Boolean = true,
     val noBackground: Boolean = true,
     val overlayEnabled: Boolean = true,
+    val appOverlay: Boolean = false,
+    val appForeground: Boolean = false,
     val result: String = "",          // posted | cancelled | skipped | failed
     val detail: String = "",
 ) {
@@ -33,6 +35,8 @@ data class OverlayDiag(
         put("lsp", lspEnabled)
         put("noBackground", noBackground)
         put("overlay", overlayEnabled)
+        put("appOverlay", appOverlay)
+        put("appForeground", appForeground)
         put("result", result)
         put("detail", detail)
     }
@@ -51,6 +55,8 @@ data class OverlayDiag(
                 lspEnabled = node.optBoolean("lsp", true),
                 noBackground = node.optBoolean("noBackground", true),
                 overlayEnabled = node.optBoolean("overlay", true),
+                appOverlay = node.optBoolean("appOverlay", false),
+                appForeground = node.optBoolean("appForeground", false),
                 result = node.optString("result"),
                 detail = node.optString("detail"),
             )
@@ -110,7 +116,8 @@ object OverlayDiagnostics {
                     "source=${systemUi.sourcePackage.ifBlank { "(空)" }}",
             )
             appendLine("lsp=${systemUi.lspEnabled} noBackground=${systemUi.noBackground} " +
-                "overlay=${systemUi.overlayEnabled}")
+                "overlay=${systemUi.overlayEnabled} appOverlay=${systemUi.appOverlay} " +
+                "appForeground=${systemUi.appForeground}")
         }
         appendLine("---- 音乐软件通知 ----")
         if (notify == null) {

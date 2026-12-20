@@ -189,6 +189,7 @@ fun SettingsScreen(
                             onCheckedChange = {
                                 settings.setNoBackground(it)
                                 com.domgur0.lyricue.platform.PublisherLauncher.sync(context)
+                                LspOverlaySettings.push(context, force = true)
                             },
                         )
                     }

@@ -158,6 +158,8 @@ object SystemUiOverlay {
             lspEnabled = OverlayPrefs.lspEnabled,
             noBackground = OverlayPrefs.noBackground,
             overlayEnabled = OverlayPrefs.overlayEnabled,
+            appOverlay = OverlayPrefs.isAppOverlayRunning(),
+            appForeground = OverlayPrefs.isAppForeground(),
             result = "state",
             detail = "force=$force",
         )
@@ -177,6 +179,7 @@ object SystemUiOverlay {
                     registerReceiver(app)
                     OverlayPrefs.install(app)
                     OverlayPrefs.onChange = { handler.post { refresh() } }
+                    OverlayPrefs.onOverlayEnabled = { handler.post { onOverlayEnabledChanged(true) } }
                     // No MediaSession polling and no lyric fetching here: the music-app
                     // module pushes both via broadcasts.
                     XposedLog.log("systemui overlay ready (thin)")
@@ -209,7 +212,19 @@ object SystemUiOverlay {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context, intent: Intent) {
                 val candidate = intent.getStringExtra(LspProtocol.EXTRA_TOKEN)
-                if (!LspToken.adopt(ctx, candidate)) return
+                val fromApp = intent.action == LspProtocol.ACTION_SUBSCRIBE ||
+                    intent.action == LspProtocol.ACTION_UNSUBSCRIBE ||
+                    intent.action == LspProtocol.ACTION_QUERY_OVERLAY_STATE ||
+                    intent.action == LspProtocol.ACTION_QUERY_OVERLAY_DIAG
+                if (fromApp) {
+                    // The app itself is talking: adopt and check its own token.
+                    if (!LspToken.adoptApp(ctx, candidate)) return
+                    if (candidate != LspToken.appValue()) return
+                } else {
+                    // Music-app module (or Spotify) is talking: module token.
+                    if (!LspToken.adopt(ctx, candidate)) return
+                    if (candidate != LspToken.value) return
+                }
                 when (intent.action) {
                     LspProtocol.ACTION_SYSTEM_STATE ->
                         intent.getStringExtra(LspProtocol.EXTRA_JSON)?.let(::onState)
@@ -514,8 +529,23 @@ object SystemUiOverlay {
         // can actually appear, and mirror the change back to the app's switch.
         if (!OverlayPrefs.overlayEnabled) {
             OverlayPrefs.overlayEnabled = true
+            OverlayPrefs.persist()
             notifyApp("overlayEnabled", true)
         }
+        ensureWindow()
+        startTicker()
+        updateLine()
+        broadcastOverlayState(force = true)
+        sendDiag(isOverlayVisible(), locked, hidden, force = true)
+    }
+
+    /** App flipped "显示悬浮歌词" on: make the window appear right away. */
+    private fun onOverlayEnabledChanged(enabled: Boolean) {
+        if (!enabled) return
+        if (!OverlayPrefs.overlayEnabled) return
+        hidden = false
+        pausedHidden = false
+        forcedShow = true
         ensureWindow()
         startTicker()
         updateLine()
@@ -583,10 +613,15 @@ object SystemUiOverlay {
     /** Mirrors a change made in the overlay's own settings panel back to the app. */
     private fun notifyApp(key: String, value: Any) {
         val context = context ?: return
+        // Explicit component: an implicit broadcast would be dropped while the app
+        // is in the background, leaving the app's switch at "off".
         val intent = Intent(LspProtocol.ACTION_OVERLAY_CHANGE)
-            .setPackage(com.domgur0.lyricue.BuildConfig.APPLICATION_ID)
+            .setClassName(
+                com.domgur0.lyricue.BuildConfig.APPLICATION_ID,
+                "com.domgur0.lyricue.lsp.LspOverlayChangeReceiver",
+            )
             .putExtra(LspProtocol.EXTRA_KEY, key)
-            .putExtra(LspProtocol.EXTRA_TOKEN, LspToken.value)
+            .putExtra(LspProtocol.EXTRA_TOKEN, LspToken.appValue())
         when (value) {
             is String -> intent.putExtra(LspProtocol.EXTRA_VALUE, value)
             is Int -> intent.putExtra(LspProtocol.EXTRA_VALUE, value)
@@ -628,6 +663,17 @@ object SystemUiOverlay {
             if (!canShow()) {
                 removeWindow()
                 return@post
+            }
+            // The app may have just turned the overlay on: show it without waiting
+            // for the next playback state report.
+            if (root == null && !hidden) {
+                val pausedTooLong = state == 2 && pausedAt > 0L &&
+                    SystemClock.elapsedRealtime() - pausedAt > 5_000 && !forcedShow
+                if (state == 3 || (state == 2 && !pausedHidden && !pausedTooLong)) {
+                    ensureWindow()
+                    startTicker()
+                    updateLine()
+                }
             }
             if (params != null) {
                 params?.alpha = OverlayPrefs.opacity
