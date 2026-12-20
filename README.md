@@ -198,14 +198,13 @@ slim 与正式版共用同一组签名 Secrets（下面「自动发布」一节�
 
 ### 自动发布（GitHub Actions）
 
-仓库自带 `.github/workflows/release.yml`，触发条件为 push `main`、push `v*` 标签和手动触发，包含：
+仓库自带三个 workflow（在 Actions 左侧各显示一个条目）：
 
-- **test**：运行单元测试并上传测试报告 Artifact（保留 7 天），不构建 APK；
-- **canary**（push `main` 或手动触发，tag 时不运行）：构建金丝雀版正式 APK 与 slim（`versionName` 带 `-canary` 后缀，如 `2.0.6-canary`），上传 Artifact `lyricue-canary-release`、`lyricue-canary-slim`，**不创建 Release**；
-- **debug**：构建 Debug APK，上传 Artifact `lyricue-debug`；
-- **release**（仅 `v*` 标签）：构建不带 `-canary` 的正式版与 slim，上传 `lyricue-release`、`lyricue-slim`，校验后创建 GitHub Release，附件为已签名的 `app-release.apk` 和 `slim-release.apk`。
-
-手动触发（Actions → Release → Run workflow）会运行 test、canary、debug，可自行在 Actions 的 Artifact 中下载签名 APK，不会创建 Release。
+- **Release**（`.github/workflows/release.yml`，push `v*` 标签或手动触发）：
+  - `test`：运行单元测试并上传测试报告 Artifact；
+  - `release`（仅 `v*` 标签）：构建不带 `-canary` 的正式版与 slim，上传 `lyricue-release`、`lyricue-slim`，校验后创建 GitHub Release，附件为已签名的 `app-release.apk` 和 `slim-release.apk`。手动触发只跑 `test`，不创建 Release。
+- **Canary**（`.github/workflows/canary.yml`，push `main` 或手动触发）：运行单元测试，构建金丝雀版正式 APK 与 slim（`versionName` 带 `-canary` 后缀，如 `2.0.6-canary`），上传 `lyricue-canary-release`、`lyricue-canary-slim` 和测试报告，**不创建 Release**。
+- **Debug**（`.github/workflows/debug.yml`，push `main` 或手动触发）：构建 Debug APK，上传 Artifact `lyricue-debug`。
 
 金丝雀版与正式版包名相同、可互相覆盖安装；版本名后缀 `-canary` 用于区分，保留正式版请先备份。
 
