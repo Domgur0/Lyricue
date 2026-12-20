@@ -2,8 +2,8 @@ name: Release
 
 on:
   push:
-    tags:
-      - "v*"
+    branches: [main]
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -56,6 +56,67 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  canary:
+    runs-on: ubuntu-latest
+    needs: test
+    if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install platform 37.2
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platforms;android-37.2" "build-tools;37.0.0" "platform-tools"
+
+      - name: Cache Gradle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+
+      - name: Build canary APKs
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleRelease :slim:assembleRelease -Pcanary=true --no-daemon --no-configuration-cache
+        env:
+          LYRICUE_KEYSTORE_BASE64: ${{ secrets.LYRICUE_KEYSTORE_BASE64 }}
+          LYRICUE_KEYSTORE_PASSWORD: ${{ secrets.LYRICUE_KEYSTORE_PASSWORD }}
+          LYRICUE_KEY_ALIAS: ${{ secrets.LYRICUE_KEY_ALIAS }}
+          LYRICUE_KEY_PASSWORD: ${{ secrets.LYRICUE_KEY_PASSWORD }}
+
+      - name: Verify canary APKs
+        run: |
+          if [ ! -f app/build/outputs/apk/release/app-release.apk ] || [ ! -f slim/build/outputs/apk/release/slim-release.apk ]; then
+            echo "Signed canary APK was not produced. Configure LYRICUE_KEYSTORE_BASE64, LYRICUE_KEYSTORE_PASSWORD, LYRICUE_KEY_ALIAS and LYRICUE_KEY_PASSWORD in repository Secrets." >&2
+            exit 1
+          fi
+
+      - name: Upload canary release APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: lyricue-canary-release
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
+      - name: Upload canary slim APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: lyricue-canary-slim
+          path: slim/build/outputs/apk/release/slim-release.apk
+          if-no-files-found: error
+
   debug:
     runs-on: ubuntu-latest
     needs: test
@@ -100,6 +161,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -126,10 +188,10 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
 
-      - name: Build release APK
+      - name: Build release APKs
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleRelease --no-daemon --no-configuration-cache
+          ./gradlew assembleRelease :slim:assembleRelease --no-daemon --no-configuration-cache
         env:
           LYRICUE_KEYSTORE_BASE64: ${{ secrets.LYRICUE_KEYSTORE_BASE64 }}
           LYRICUE_KEYSTORE_PASSWORD: ${{ secrets.LYRICUE_KEYSTORE_PASSWORD }}
@@ -141,89 +203,23 @@ jobs:
         with:
           name: lyricue-release
           path: app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: warn
-
-      - name: Verify signed release APK
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: |
-          if [ ! -f app/build/outputs/apk/release/app-release.apk ]; then
-            echo "Signed release APK was not produced. Configure LYRICUE_KEYSTORE_BASE64, LYRICUE_KEYSTORE_PASSWORD, LYRICUE_KEY_ALIAS and LYRICUE_KEY_PASSWORD in repository Secrets." >&2
-            exit 1
-          fi
-
-  slim:
-    runs-on: ubuntu-latest
-    needs: test
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-
-      - name: Install platform 37.2
-        run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platforms;android-37.2" "build-tools;37.0.0" "platform-tools"
-
-      - name: Cache Gradle
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
-
-      - name: Build slim module APK
-        run: |
-          chmod +x ./gradlew
-          ./gradlew :slim:assembleRelease --no-daemon --no-configuration-cache
-        env:
-          LYRICUE_KEYSTORE_BASE64: ${{ secrets.LYRICUE_KEYSTORE_BASE64 }}
-          LYRICUE_KEYSTORE_PASSWORD: ${{ secrets.LYRICUE_KEYSTORE_PASSWORD }}
-          LYRICUE_KEY_ALIAS: ${{ secrets.LYRICUE_KEY_ALIAS }}
-          LYRICUE_KEY_PASSWORD: ${{ secrets.LYRICUE_KEY_PASSWORD }}
+          if-no-files-found: error
 
       - name: Upload slim APK
         uses: actions/upload-artifact@v7
         with:
           name: lyricue-slim
-          path: |
-            slim/build/outputs/apk/release/slim-release.apk
-            slim/build/outputs/apk/release/slim-release-unsigned.apk
+          path: slim/build/outputs/apk/release/slim-release.apk
           if-no-files-found: error
 
-  publish:
-    runs-on: ubuntu-latest
-    needs: [release, slim]
-    if: startsWith(github.ref, 'refs/tags/v')
-    steps:
-      - name: Download release APK
-        uses: actions/download-artifact@v8
-        with:
-          name: lyricue-release
-          path: dist/release
-
-      - name: Download slim APK
-        uses: actions/download-artifact@v8
-        with:
-          name: lyricue-slim
-          path: dist/slim
-
-      - name: Verify release assets
+      - name: Verify release APKs
         run: |
-          if [ ! -f dist/release/app-release.apk ]; then
-            echo "Signed app-release.apk was not produced. Check the LYRICUE_* signing secrets." >&2
+          if [ ! -f app/build/outputs/apk/release/app-release.apk ]; then
+            echo "Signed app-release.apk was not produced. Configure LYRICUE_KEYSTORE_BASE64, LYRICUE_KEYSTORE_PASSWORD, LYRICUE_KEY_ALIAS and LYRICUE_KEY_PASSWORD in repository Secrets." >&2
             exit 1
           fi
-          if [ ! -f dist/slim/slim-release.apk ]; then
-            echo "Signed slim-release.apk was not produced. Check the LYRICUE_* signing secrets." >&2
+          if [ ! -f slim/build/outputs/apk/release/slim-release.apk ]; then
+            echo "Signed slim-release.apk was not produced. Configure the same LYRICUE_* signing secrets." >&2
             exit 1
           fi
 
@@ -231,6 +227,6 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           files: |
-            dist/release/app-release.apk
-            dist/slim/slim-release.apk
+            app/build/outputs/apk/release/app-release.apk
+            slim/build/outputs/apk/release/slim-release.apk
           generate_release_notes: true

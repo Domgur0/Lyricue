@@ -70,7 +70,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 1
-        versionName = "1.0.0"
+        versionName = if (findProperty("canary") == "true") "1.0.0-canary" else "1.0.0"
         resourceConfigurations += listOf("zh", "en")
     }
 

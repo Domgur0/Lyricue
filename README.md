@@ -198,24 +198,25 @@ slim 与正式版共用同一组签名 Secrets（下面「自动发布」一节�
 
 ### 自动发布（GitHub Actions）
 
-仓库自带 `.github/workflows/release.yml`，包含：
+仓库自带 `.github/workflows/release.yml`，触发条件为 push `main`、push `v*` 标签和手动触发，包含：
 
-- **test**：运行单元测试，并上传测试报告 Artifact（保留 7 天）；
-- **debug**：构建 Debug APK，只上传到 Actions 的 Artifact（`lyricue-debug`），不会进入 Release；
-- **release**：构建正式 Release APK，上传 Artifact `lyricue-release`，并校验已签名的 `app-release.apk` 存在；
-- **slim**：用同一组签名 Secrets 构建 slim 模块，上传 Artifact `lyricue-slim`；
-- **publish**（仅 `v*` 标签）：下载上述两个 Artifact，校验后创建 GitHub Release，附件为已签名的 `app-release.apk` 和 `slim-release.apk`。
+- **test**：运行单元测试并上传测试报告 Artifact（保留 7 天），不构建 APK；
+- **canary**（push `main` 或手动触发，tag 时不运行）：构建金丝雀版正式 APK 与 slim（`versionName` 带 `-canary` 后缀，如 `2.0.6-canary`），上传 Artifact `lyricue-canary-release`、`lyricue-canary-slim`，**不创建 Release**；
+- **debug**：构建 Debug APK，上传 Artifact `lyricue-debug`；
+- **release**（仅 `v*` 标签）：构建不带 `-canary` 的正式版与 slim，上传 `lyricue-release`、`lyricue-slim`，校验后创建 GitHub Release，附件为已签名的 `app-release.apk` 和 `slim-release.apk`。
 
-也可以手动触发（Actions → Release → Run workflow）：会运行 test、debug、release、slim 四个 Job 并上传 Artifact，但不会创建 Release。
+手动触发（Actions → Release → Run workflow）会运行 test、canary、debug，可自行在 Actions 的 Artifact 中下载签名 APK，不会创建 Release。
 
-Release 签名使用仓库 Secrets（Settings → Secrets and variables → Actions），正式版与 slim 共用：
+金丝雀版与正式版包名相同、可互相覆盖安装；版本名后缀 `-canary` 用于区分，保留正式版请先备份。
+
+Release 签名使用仓库 Secrets（Settings → Secrets and variables → Actions），正式版、金丝雀版与 slim 共用：
 
 - `LYRICUE_KEYSTORE_BASE64`：keystore 文件的 Base64
 - `LYRICUE_KEYSTORE_PASSWORD`
 - `LYRICUE_KEY_ALIAS`
 - `LYRICUE_KEY_PASSWORD`
 
-未配置这些 Secrets 时，构建产物是未签名的（仅作为 Artifact 上传）；打标签发布会在校验步骤失败并提示先配置 Secrets，不会把 unsigned 包发到 Release。
+未配置这些 Secrets 时不会产出已签名 APK，Artifact 上传步骤会失败并提示配置 Secrets；tag 发布也会在「Verify release APKs」步骤失败，不会把 unsigned 包发到 Release。
 
 ## 项目结构
 

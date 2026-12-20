@@ -20,7 +20,9 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 7
-        versionName = "2.0.6"
+        // Canary builds (CI on push to main) use the same package name but a
+        // "-canary" versionName so they can be told apart from a tagged release.
+        versionName = if (findProperty("canary") == "true") "2.0.6-canary" else "2.0.6"
         resourceConfigurations += listOf("zh", "en")
     }
 
