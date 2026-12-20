@@ -138,17 +138,43 @@ Flyme 状态栏歌词依赖系统的 ticker 支持。非魅族系统上它可能
 
 * Debug APK：`app/build/outputs/apk/debug/app-debug.apk`
 * Release APK：`app/build/outputs/apk/release/`，正式发布需要配置签名后构建
+* 精简版（LSPatch 模块）：`slim/build/outputs/apk/release/slim-release-unsigned.apk`
 * 联网测试（Musixmatch / AMLL / QQ）默认跳过；需要真实联网验证时设置环境变量 `LYRICUE_LIVE_TESTS=1` 再运行 `./gradlew testDebugUnitTest`
+
+### LSPatch 精简版
+
+`slim` 模块只做一件事：通过 LSPatch 嵌入音乐软件，把当前歌词发送到 **Flyme 状态栏**和 **SuperLyric**。它没有界面、没有 Activity / Service，也不画悬浮歌词，因此不需要悬浮窗权限，也不需要安装完整的 Lyricue。
+
+构建：
+
+```bash
+./gradlew :slim:assembleRelease
+```
+
+用 LSPatch 嵌入到目标音乐软件（如 Spotify）：
+
+```bash
+java -jar lspatch.jar <音乐软件.apk> --embed slim/build/outputs/apk/release/slim-release-unsigned.apk
+```
+
+注意：
+
+* 精简版默认开启 LSP 模式、Flyme 状态栏歌词和 SuperLyric，没有设置项；
+* 音乐软件需要本身具备网络权限（歌词源为网易云 / LRCLIB / QQ）；
+* Flyme 状态栏歌词依赖系统 ticker 支持，非魅族设备上可能只显示为普通通知；
+* SuperLyric 需要已安装其模块；不可用时静默跳过；
+* 精简版不需要悬浮窗权限，也无法替音乐软件申请该权限：权限声明属于目标 APK 的 manifest，授权由系统按包名 / UID 控制，必须由用户在系统设置中手动开启。
 
 ### 自动发布（GitHub Actions）
 
-仓库自带 `.github/workflows/release.yml`，拆成三个独立 Job：
+仓库自带 `.github/workflows/release.yml`，拆成四个独立 Job：
 
 - **test**：运行单元测试，并上传测试报告 Artifact（保留 7 天）；
 - **debug**：构建 Debug APK，只上传到 Actions 的 Artifact（`lyricue-debug`），不会进入 Release；
-- **release**：构建 Release APK，上传到 Actions 的 Artifact（`lyricue-release`）。推送 `v*` 标签时还会校验已签名的 `app-release.apk` 存在，然后创建 GitHub Release，**只上传这个正式 APK**。
+- **release**：构建 Release APK，上传到 Actions 的 Artifact（`lyricue-release`）。推送 `v*` 标签时还会校验已签名的 `app-release.apk` 存在，然后创建 GitHub Release，**只上传这个正式 APK**；
+- **slim**：构建 LSPatch 精简版模块，上传到 Actions 的 Artifact（`lyricue-slim`），不进入 Release。
 
-也可以手动触发（Actions → Release → Run workflow）：会运行 test、debug、release 三个 Job 并上传 Artifact，但不会创建 Release。
+也可以手动触发（Actions → Release → Run workflow）：会运行 test、debug、release、slim 四个 Job 并上传 Artifact，但不会创建 Release。
 
 Release 签名使用仓库 Secrets（Settings → Secrets and variables → Actions）：
 

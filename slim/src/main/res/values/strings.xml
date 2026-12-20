@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lyricue Slim</string>
+
+    <!-- Shown in LSPosed/LSPatch as the recommended target apps. Any music app the
+         user embeds the module into is hooked; this list is only a hint. -->
+    <string-array name="xposed_scope">
+        <item>com.spotify.music</item>
+        <item>com.netease.cloudmusic</item>
+        <item>com.tencent.qqmusic</item>
+    </string-array>
+</resources>
