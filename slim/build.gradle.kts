@@ -5,6 +5,7 @@ import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.io.File
+import java.util.Base64
 
 plugins {
     id("com.android.application")
@@ -77,18 +78,37 @@ android {
         buildConfig = true
     }
 
+    // Optional release signing, shared with :app (same 4 CI secrets). Without
+    // them the slim APK stays unsigned, which LSPatch can still embed.
+    val keystoreBase64 = System.getenv("LYRICUE_KEYSTORE_BASE64")?.filterNot { it.isWhitespace() }
+    val keystoreFile = keystoreBase64?.takeIf { it.isNotBlank() }?.let { b64 ->
+        val out = layout.buildDirectory.file("release-keystore.jks").get().asFile
+        out.parentFile.mkdirs()
+        val bytes = runCatching { Base64.getDecoder().decode(b64) }.getOrElse {
+            throw GradleException(
+                "LYRICUE_KEYSTORE_BASE64 is not valid Base64 (length=${b64.length}). " +
+                    "Regenerate it with: [Convert]::ToBase64String([IO.File]::ReadAllBytes('lyricue-release.jks')) " +
+                    "and make sure only the Base64 text is stored in the secret.",
+            )
+        }
+        out.writeBytes(bytes)
+        out
+    }
+    signingConfigs {
+        if (keystoreFile != null) {
+            create("release") {
+                storeFile = keystoreFile
+                storePassword = System.getenv("LYRICUE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("LYRICUE_KEY_ALIAS")
+                keyPassword = System.getenv("LYRICUE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             // Debug variants are only for local checks; LSPatch embeds the release.
         }
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
-    }
-
-    buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -96,7 +116,13 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            signingConfig = signingConfigs.findByName("release")
         }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
 
     packaging {

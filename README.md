@@ -138,7 +138,7 @@ Flyme 状态栏歌词依赖系统的 ticker 支持。非魅族系统上它可能
 
 * Debug APK：`app/build/outputs/apk/debug/app-debug.apk`
 * Release APK：`app/build/outputs/apk/release/`，正式发布需要配置签名后构建
-* 精简版（LSPatch 模块）：`slim/build/outputs/apk/release/slim-release-unsigned.apk`
+* 精简版（LSPatch 模块）：`slim/build/outputs/apk/release/slim-release.apk`（配置签名后）或 `slim-release-unsigned.apk`（未配置签名）
 * 联网测试（Musixmatch / AMLL / QQ）默认跳过；需要真实联网验证时设置环境变量 `LYRICUE_LIVE_TESTS=1` 再运行 `./gradlew testDebugUnitTest`
 
 ### LSPatch 精简版
@@ -154,8 +154,10 @@ Flyme 状态栏歌词依赖系统的 ticker 支持。非魅族系统上它可能
 用 LSPatch 嵌入到目标音乐软件（如 Spotify）：
 
 ```bash
-java -jar lspatch.jar <音乐软件.apk> --embed slim/build/outputs/apk/release/slim-release-unsigned.apk
+java -jar lspatch.jar <音乐软件.apk> --embed slim/build/outputs/apk/release/slim-release.apk
 ```
+
+slim 与正式版共用同一组签名 Secrets（下面「自动发布」一节列出的四个变量），不需要新增 Secret；未配置时产物为 `slim-release-unsigned.apk`，LSPatch 同样可以嵌入。
 
 注意：
 
@@ -165,25 +167,55 @@ java -jar lspatch.jar <音乐软件.apk> --embed slim/build/outputs/apk/release/
 * SuperLyric 需要已安装其模块；不可用时静默跳过；
 * 精简版不需要悬浮窗权限，也无法替音乐软件申请该权限：权限声明属于目标 APK 的 manifest，授权由系统按包名 / UID 控制，必须由用户在系统设置中手动开启。
 
+#### 可选：给目标 APK 添加悬浮窗权限声明
+
+如果想让被注入的音乐软件自己具备悬浮窗权限（例如为了以后由音乐软件进程画窗），可以修改它的 manifest 后重新签名。仅适合个人使用，修改第三方 APK 可能触发签名或完整性校验，请不要分发修改后的 APK。
+
+1. 反编译目标 APK：
+   ```bash
+   apktool d target.apk -o target
+   ```
+2. 在 `target/AndroidManifest.xml` 的 `<manifest>` 内加入：
+   ```xml
+   <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+   ```
+3. 重新打包：
+   ```bash
+   apktool b target -o target-mod.apk
+   ```
+4. 用 `apksigner` 重新签名（可以使用自己的 keystore，例如正式版那把）：
+   ```bash
+   apksigner sign --ks lyricue-release.jks --ks-key-alias lyricue \
+     --out target-signed.apk target-mod.apk
+   ```
+5. 用 LSPatch 嵌入 slim：
+   ```bash
+   java -jar lspatch.jar target-signed.apk --embed slim-release.apk
+   ```
+6. 安装 patched APK。签名与原版不同，通常需要先卸载原版（会丢失应用数据）；安装后在「系统设置 → 应用 → 特殊权限 → 显示在其他应用上层」中手动开启权限。精简版检测到「已声明但未授权」时，会在播放开始时打开一次该授权页面。
+
+说明：`apktool` 需自行安装；`apksigner` 在 Android SDK 的 `build-tools/<版本>/` 下。split APK（base + config）需要更复杂的处理，通常只修改 base 或先合并。
+
 ### 自动发布（GitHub Actions）
 
-仓库自带 `.github/workflows/release.yml`，拆成四个独立 Job：
+仓库自带 `.github/workflows/release.yml`，包含：
 
 - **test**：运行单元测试，并上传测试报告 Artifact（保留 7 天）；
 - **debug**：构建 Debug APK，只上传到 Actions 的 Artifact（`lyricue-debug`），不会进入 Release；
-- **release**：构建 Release APK，上传到 Actions 的 Artifact（`lyricue-release`）。推送 `v*` 标签时还会校验已签名的 `app-release.apk` 存在，然后创建 GitHub Release，**只上传这个正式 APK**；
-- **slim**：构建 LSPatch 精简版模块，上传到 Actions 的 Artifact（`lyricue-slim`），不进入 Release。
+- **release**：构建正式 Release APK，上传 Artifact `lyricue-release`，并校验已签名的 `app-release.apk` 存在；
+- **slim**：用同一组签名 Secrets 构建 slim 模块，上传 Artifact `lyricue-slim`；
+- **publish**（仅 `v*` 标签）：下载上述两个 Artifact，校验后创建 GitHub Release，附件为已签名的 `app-release.apk` 和 `slim-release.apk`。
 
 也可以手动触发（Actions → Release → Run workflow）：会运行 test、debug、release、slim 四个 Job 并上传 Artifact，但不会创建 Release。
 
-Release 签名使用仓库 Secrets（Settings → Secrets and variables → Actions）：
+Release 签名使用仓库 Secrets（Settings → Secrets and variables → Actions），正式版与 slim 共用：
 
 - `LYRICUE_KEYSTORE_BASE64`：keystore 文件的 Base64
 - `LYRICUE_KEYSTORE_PASSWORD`
 - `LYRICUE_KEY_ALIAS`
 - `LYRICUE_KEY_PASSWORD`
 
-未配置这些 Secrets 时，Release Job 的构建产物是未签名的（仅作为 Artifact 上传）；打标签发布会在「Verify signed release APK」步骤失败并提示先配置 Secrets，不会把 unsigned 包发到 Release。
+未配置这些 Secrets 时，构建产物是未签名的（仅作为 Artifact 上传）；打标签发布会在校验步骤失败并提示先配置 Secrets，不会把 unsigned 包发到 Release。
 
 ## 项目结构
 
