@@ -1,4 +1,4 @@
-﻿package com.domgur0.lyricue.platform
+package com.domgur0.lyricue.platform
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -117,7 +117,15 @@ class LyricsPublisherService : Service() {
                 }
 
                 if (settings.flymeEnabled.value) {
-                    flyme.publish(state.activeLineText, track.title)
+                    // Title fallback: on a track change (or before the first line)
+                    // show the song name instead of leaving the old lyric or a blank.
+                    flyme.publish(
+                        com.domgur0.lyricue.platform.StatusLyricRules.display(
+                            track.title,
+                            state.activeLineText,
+                        ) ?: track.title,
+                        track.title,
+                    )
                 }
 
                 if (settings.superLyricEnabled.value) {

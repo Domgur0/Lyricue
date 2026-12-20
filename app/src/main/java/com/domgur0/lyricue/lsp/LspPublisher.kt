@@ -1,4 +1,4 @@
-﻿package com.domgur0.lyricue.lsp
+package com.domgur0.lyricue.lsp
 
 import android.content.Context
 import android.content.Intent
@@ -177,6 +177,18 @@ internal object LspPublisher {
     fun publishLyrics(lyricTitle: String, lyricArtist: String, lines: List<LyricLine>) {
         SystemUiBridge.sendLyrics(lyricTitle, lyricArtist, lines)
         if (isBridgeActive()) SystemUiBridge.sendLyricsToApp(lyricTitle, lines)
+        // Push the freshly fetched lyrics to the status-bar / SuperLyric targets at
+        // once instead of waiting for the next heartbeat (up to 5 s while paused).
+        val context = runCatching { android.app.AndroidAppHelper.currentApplication() }
+            .getOrNull() ?: return
+        ModuleLyricPublisher.publish(
+            context,
+            lyricTitle,
+            lyricArtist,
+            lines,
+            effectivePosition(),
+            playState == 3,
+        )
     }
 
     /** Broadcast only while the Lyricue UI subscribes; otherwise it would wake the app. */
@@ -374,9 +386,16 @@ internal object LspPublisher {
 
         SystemUiBridge.sendState(json.toString())
         SystemUiLyrics.republishIfStale(now)
-        SystemUiLyrics.currentLines()?.let { lines ->
-            ModuleLyricPublisher.publish(context, title, artist, lines, effectivePosition(), playState == 3)
-        }
+        // Always hand over (possibly empty) lyrics: ModuleLyricPublisher falls back to
+        // the song title, so a track change never leaves the old line in the status bar.
+        ModuleLyricPublisher.publish(
+            context,
+            title,
+            artist,
+            SystemUiLyrics.currentLines().orEmpty(),
+            effectivePosition(),
+            playState == 3,
+        )
         if (!isBridgeActive()) return
 
         val intent = Intent(LspProtocol.ACTION_STATE)

@@ -1,4 +1,4 @@
-﻿package com.domgur0.lyricue.platform
+package com.domgur0.lyricue.platform
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -15,7 +15,7 @@ import android.content.Context
  */
 class FlymeTicker(private val context: Context) {
 
-    private var lastLyric: String? = null
+    private var lastKey: String? = null
 
     private val manager: NotificationManager? =
         context.getSystemService(NotificationManager::class.java)
@@ -33,14 +33,15 @@ class FlymeTicker(private val context: Context) {
 
     fun publish(lyric: String?, songTitle: String?, force: Boolean = false) {
         val manager = manager ?: return
-        if (lyric.isNullOrBlank()) {
-            lastLyric = null
+        val title = songTitle?.takeIf { it.isNotBlank() } ?: lyric
+        if (lyric.isNullOrBlank() || title.isNullOrBlank()) {
+            lastKey = null
             runCatching { manager.cancel(NOTIFICATION_ID) }
             return
         }
-        if (!force && lyric == lastLyric) return
-        lastLyric = lyric
-        val title = songTitle?.takeIf { it.isNotBlank() } ?: lyric
+        val key = StatusLyricRules.key(title, lyric)
+        if (!force && key == lastKey) return
+        lastKey = key
         val notification = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setContentTitle(title)
@@ -56,6 +57,7 @@ class FlymeTicker(private val context: Context) {
     }
 
     fun clear() {
+        lastKey = null
         runCatching { manager?.cancel(NOTIFICATION_ID) }
     }
 
