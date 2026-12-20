@@ -142,10 +142,13 @@ Flyme 状态栏歌词依赖系统的 ticker 支持。非魅族系统上它可能
 
 ### 自动发布（GitHub Actions）
 
-仓库自带 `.github/workflows/release.yml`：
+仓库自带 `.github/workflows/release.yml`，拆成三个独立 Job：
 
-- 推送 `v*` 标签（如 `v2.0.0`）时自动运行测试、构建 Debug 与 Release APK，并创建 GitHub Release 上传附件；
-- 也可以手动触发（Actions → Release → Run workflow），只构建并上传 Artifact。
+- **test**：运行单元测试，并上传测试报告 Artifact（保留 7 天）；
+- **debug**：构建 Debug APK，只上传到 Actions 的 Artifact（`lyricue-debug`），不会进入 Release；
+- **release**：构建 Release APK，上传到 Actions 的 Artifact（`lyricue-release`）。推送 `v*` 标签时还会校验已签名的 `app-release.apk` 存在，然后创建 GitHub Release，**只上传这个正式 APK**。
+
+也可以手动触发（Actions → Release → Run workflow）：会运行 test、debug、release 三个 Job 并上传 Artifact，但不会创建 Release。
 
 Release 签名使用仓库 Secrets（Settings → Secrets and variables → Actions）：
 
@@ -154,7 +157,7 @@ Release 签名使用仓库 Secrets（Settings → Secrets and variables → Acti
 - `LYRICUE_KEY_ALIAS`
 - `LYRICUE_KEY_PASSWORD`
 
-未配置这些 Secrets 时 Release APK 为未签名版本（`app-release-unsigned.apk`），仍会上传供测试；Debug APK 始终可用。
+未配置这些 Secrets 时，Release Job 的构建产物是未签名的（仅作为 Artifact 上传）；打标签发布会在「Verify signed release APK」步骤失败并提示先配置 Secrets，不会把 unsigned 包发到 Release。
 
 ## 项目结构
 
